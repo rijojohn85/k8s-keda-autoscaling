@@ -1,0 +1,17 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: celery-worker-scaler
+spec:
+  scaleTargetRef:
+    name: worker
+  minReplicaCount: 1
+  maxReplicaCount: 10
+  pollingInterval: 15
+  cooldownPeriod: 30
+  triggers:
+    - type: metrics-api
+      metadata:
+        targetValue: "1"
+        url: "http://api.celery.svc.cluster.local:8000/metrics/celery-scaling"
+        valueLocation: "value"

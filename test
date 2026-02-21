@@ -1,0 +1,25 @@
+defget_celery_scaling_metric() -> dict:
+    """Return total Celery workload for KEDA autoscaling.
+
+    Combines pending tasks (in Redis LIST) with active tasks
+    (in Redis unacked HASH) to give KEDA full visibility into
+    workload, not just queue depth.
+    """
+    try:
+        broker_redis = Redis.from_url("<broker url>")
+        pending = broker_redis.llen("celery") or 0
+        active = broker_redis.hlen("unacked") or 0
+        total = pending + active
+    except Exception:
+        logger.exception("Failed to fetch celery scaling metric")
+        return {"value": 0, "pending": 0, "active": 0}
+    else:
+        return {"value": total, "pending": pending, "active": active}
+
+
+triggers:
+    - type: metrics-api
+      metadata:
+        targetValue: "1"
+        url: "<metrics-api>"
+        valueLocation: "value"

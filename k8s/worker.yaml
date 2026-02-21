@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          image: keda:latest
+          imagePullPolicy: Never
+          command:
+            [
+              "celery",
+              "-A",
+              "celery_app",
+              "worker",
+              "-E",
+              "-P",
+              "solo",
+              "--loglevel=debug",
+            ]
+          envFrom:
+            - configMapRef:
+                name: keda-config
